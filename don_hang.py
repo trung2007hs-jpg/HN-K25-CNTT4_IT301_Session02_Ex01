@@ -14,7 +14,7 @@ SAMPLE_ORDERS = [
 
 def make_orders():
     """Có sẵn. Trả về bản sao danh sách đơn mẫu (sửa bản sao không làm đổi SAMPLE_ORDERS)."""
-    return [order[:] for order in SAMPLE_ORDERS]
+    return [order.copy() for order in SAMPLE_ORDERS]
 
 
 def money(amount):
