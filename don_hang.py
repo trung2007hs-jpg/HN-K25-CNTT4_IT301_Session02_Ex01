@@ -1,3 +1,8 @@
+"""Nghiệp vụ danh sách đơn giao trong ngày của bưu cục Giao Hàng Tiết Kiệm (GHTK).
+
+Mỗi đơn là một list: [mã đơn, người nhận, quận, tiền thu hộ (đồng)].
+"""
+
 SAMPLE_ORDERS = [
     ["GH1001", "Nguyễn Văn An", "Cầu Giấy", 350000],
     ["GH1002", "Trần Thị Bình", "Đống Đa", 0],
@@ -8,82 +13,75 @@ SAMPLE_ORDERS = [
 
 
 def make_orders():
-    """Tạo bản sao độc lập của danh sách đơn mẫu."""
-    return [order.copy() for order in SAMPLE_ORDERS]
+    """Có sẵn. Trả về bản sao danh sách đơn mẫu (sửa bản sao không làm đổi SAMPLE_ORDERS)."""
+    return [order[:] for order in SAMPLE_ORDERS]
 
-def _normalize_order_id(order_id):
-    """Chuẩn hóa mã đơn bằng cách bỏ khoảng trắng và viết hoa."""
-    return order_id.strip().upper() if isinstance(order_id, str) else ""
 
-def _find_order_with_comparisons(orders, order_id):
-    """Tìm đơn và trả kèm số mã đã so sánh."""
-    normalized_id = _normalize_order_id(order_id)
+def money(amount):
+    """Có sẵn. 1250000 -> "1.250.000đ"."""
+    return f"{amount:,}".replace(",", ".") + "đ"
+
+
+def format_order(order):
+    """Có sẵn. Một dòng mô tả đơn: "GH1001 | Nguyễn Văn An | Cầu Giấy | 350.000đ"."""
+    return f"{order[0]} | {order[1]} | {order[2]} | {money(order[3])}"
+
+
+def total_cod(orders):
+    """Trả về bộ (số đơn, tổng tiền thu hộ)."""
+    return len(orders), sum(order[3] for order in orders)
+
+
+def find_order(orders, code):
+    """Tìm đơn theo mã (không phân biệt hoa thường, bỏ khoảng trắng hai đầu).
+    Trả về bộ (đơn tìm thấy hoặc None, số lần so sánh mã)."""
+    normalized_code = code.strip().upper() if isinstance(code, str) else ""
     comparisons = 0
     for order in orders:
         comparisons += 1
-        if _normalize_order_id(order[0]) == normalized_id:
+        if order[0].strip().upper() == normalized_code:
             return order, comparisons
     return None, comparisons
 
-def find_order(orders, order_id):
-    """Tìm đơn theo mã và trả kèm số lần so sánh."""
-    return _find_order_with_comparisons(orders, order_id)
 
-def money(amount):
-    """Định dạng số tiền với dấu chấm phân cách hàng nghìn."""
-    return f"{amount:,}".replace(",", ".")
-
-def format_order(order):
-    """Tạo chuỗi hiển thị thông tin của một đơn hàng."""
-    order_id, recipient, district, amount = order
-    return f"{order_id} | {recipient} | {district} | {money(amount)}đ"
-
-def total_cod(orders):
-    """Trả về số đơn và tổng tiền thu hộ."""
-    return len(orders), sum(order[3] for order in orders)
-
-def add_order(orders, order_id, recipient, district, amount):
-    """Kiểm tra dữ liệu rồi thêm đơn mới vào cuối danh sách."""
-    normalized_id = _normalize_order_id(order_id)
-    if not normalized_id:
+def add_order(orders, code, name, district, cod_text):
+    """Thêm đơn vào cuối danh sách và trả về đơn mới. Dữ liệu sai báo ValueError (danh sách giữ nguyên):
+    "Mã đơn không được để trống", "Mã đơn <MÃ> đã tồn tại", "Người nhận không được để trống",
+    "Quận không được để trống", "Tiền thu hộ phải là số nguyên không âm"."""
+    normalized_code = code.strip().upper() if isinstance(code, str) else ""
+    if not normalized_code:
         raise ValueError("Mã đơn không được để trống")
-    existing_order, _ = find_order(orders, normalized_id)
-    if existing_order is not None:
-        raise ValueError(f"Mã đơn {normalized_id} đã tồn tại")
 
-    normalized_recipient = (
-        recipient.strip() if isinstance(recipient, str) else ""
-    )
-    if not normalized_recipient:
+    existing_order, _ = find_order(orders, normalized_code)
+    if existing_order is not None:
+        raise ValueError(f"Mã đơn {normalized_code} đã tồn tại")
+    normalized_name = name.strip() if isinstance(name, str) else ""
+    if not normalized_name:
         raise ValueError("Người nhận không được để trống")
     normalized_district = district.strip() if isinstance(district, str) else ""
     if not normalized_district:
         raise ValueError("Quận không được để trống")
-    if isinstance(amount, bool):
+    if isinstance(cod_text, bool):
         raise ValueError("Tiền thu hộ phải là số nguyên không âm")
-    if isinstance(amount, str):
+    if isinstance(cod_text, int):
+        cod = cod_text
+    elif isinstance(cod_text, str):
         try:
-            amount = int(amount.strip())
+            cod = int(cod_text.strip())
         except ValueError:
-            raise ValueError("Tiền thu hộ phải là số nguyên không âm") from None
-    elif not isinstance(amount, int):
+            raise ValueError("Tiền thu hộ phải là số nguyên không âm")
+    else:
         raise ValueError("Tiền thu hộ phải là số nguyên không âm")
-    if amount < 0:
+
+    if cod < 0:
         raise ValueError("Tiền thu hộ phải là số nguyên không âm")
-    new_order = [
-        normalized_id,
-        normalized_recipient,
-        normalized_district,
-        amount,
-    ]
+
+    new_order = [normalized_code, normalized_name, normalized_district, cod]
     orders.append(new_order)
     return new_order
 
-def find_orders_by_id(orders, order_id):
-    """Tìm đơn theo mã và trả về số lần so sánh."""
-    return find_order(orders, order_id)
 
 def count_by_district(orders, district):
-    """Đếm số đơn thuộc quận, không phân biệt chữ hoa và chữ thường."""
+    """Số đơn của một quận (không phân biệt hoa thường, bỏ khoảng trắng hai đầu)."""
     normalized_district = district.strip().casefold()
     return sum(1 for order in orders if order[2].strip().casefold() == normalized_district)
